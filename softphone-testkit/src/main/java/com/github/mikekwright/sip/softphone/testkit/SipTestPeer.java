@@ -74,7 +74,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@code "SEND 180"}, so tests can assert the exchange. Uses JAIN SIP directly on purpose: the
  * peer must not share code paths with the adapter under test beyond message building.
  */
-public final class SipTestPeer implements SipListener, AutoCloseable {
+public final class SipTestPeer implements AutoCloseable {
+    private final SipListener listener = new Listener();
     private static final Logger log = LoggerFactory.getLogger(SipTestPeer.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -114,7 +115,7 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
         listeningPoint = f.createListeningPoint(stack, address, 0, "udp");
         provider = f.createSipProvider(stack, listeningPoint);
         try {
-            provider.addSipListener(this);
+            provider.addSipListener(listener);
             stack.start();
         } catch (Exception e) {
             throw new IllegalStateException("cannot start test peer", e);
@@ -373,8 +374,7 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
 
     // ---------------------------------------------------------------- SipListener
 
-    @Override
-    public void processRequest(RequestEvent event) {
+    private void processRequest(RequestEvent event) {
         Request request = event.getRequest();
         record("RECV " + request.getMethod());
         try {
@@ -493,8 +493,7 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
         record("SEND 200");
     }
 
-    @Override
-    public void processResponse(ResponseEvent event) {
+    private void processResponse(ResponseEvent event) {
         Response response = event.getResponse();
         record("RECV " + response.getStatusCode());
         CSeqHeader cseq = (CSeqHeader) response.getHeader(CSeqHeader.NAME);
@@ -524,21 +523,17 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
         }
     }
 
-    @Override
-    public void processTimeout(TimeoutEvent timeoutEvent) {
+    private void processTimeout(TimeoutEvent timeoutEvent) {
         record("TIMEOUT");
     }
 
-    @Override
-    public void processIOException(IOExceptionEvent exceptionEvent) {
+    private void processIOException(IOExceptionEvent exceptionEvent) {
     }
 
-    @Override
-    public void processTransactionTerminated(TransactionTerminatedEvent transactionTerminatedEvent) {
+    private void processTransactionTerminated(TransactionTerminatedEvent transactionTerminatedEvent) {
     }
 
-    @Override
-    public void processDialogTerminated(DialogTerminatedEvent dialogTerminatedEvent) {
+    private void processDialogTerminated(DialogTerminatedEvent dialogTerminatedEvent) {
     }
 
     // ---------------------------------------------------------------- digest (RFC 2617 / 3261 22.4)
@@ -642,7 +637,7 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
         }
         timer.shutdownNow();
         try {
-            provider.removeSipListener(this);
+            provider.removeSipListener(listener);
             stack.deleteSipProvider(provider);
             stack.deleteListeningPoint(listeningPoint);
         } catch (Exception e) {
@@ -658,6 +653,39 @@ public final class SipTestPeer implements SipListener, AutoCloseable {
             return f.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (Exception e) {
             throw new AssertionError("timed out after " + timeout + "; log " + messageLog(), e);
+        }
+    }
+
+    /** Keeps JAIN SIP types out of this class's public API, so users of the test kit need no JAIN on their classpath. */
+    private final class Listener implements SipListener {
+        @Override
+        public void processRequest(RequestEvent event) {
+            SipTestPeer.this.processRequest(event);
+        }
+
+        @Override
+        public void processResponse(ResponseEvent event) {
+            SipTestPeer.this.processResponse(event);
+        }
+
+        @Override
+        public void processTimeout(TimeoutEvent event) {
+            SipTestPeer.this.processTimeout(event);
+        }
+
+        @Override
+        public void processIOException(IOExceptionEvent event) {
+            SipTestPeer.this.processIOException(event);
+        }
+
+        @Override
+        public void processTransactionTerminated(TransactionTerminatedEvent event) {
+            SipTestPeer.this.processTransactionTerminated(event);
+        }
+
+        @Override
+        public void processDialogTerminated(DialogTerminatedEvent event) {
+            SipTestPeer.this.processDialogTerminated(event);
         }
     }
 }
