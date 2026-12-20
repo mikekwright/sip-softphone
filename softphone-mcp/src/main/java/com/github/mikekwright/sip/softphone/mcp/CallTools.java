@@ -53,9 +53,14 @@ final class CallTools {
     private final Set<CallId> seenIncoming = ConcurrentHashMap.newKeySet();
     private final Subscription incomingSubscription;
     private final List<Tool> tools;
+    private final ListenOptions listenDefaults;
+    private final Duration ringDefault;
 
     CallTools(Softphone phone) {
         this.phone = phone;
+        var config = Softphones.config(phone);
+        this.listenDefaults = config.map(c -> c.calls().listen()).orElse(ListenOptions.defaults());
+        this.ringDefault = config.map(c -> c.calls().ringTimeout()).orElse(CallRequest.DEFAULT_RING_TIMEOUT);
         this.incomingSubscription = phone.subscribe(new SoftphoneListener() {
             @Override
             public void onIncomingCall(CallSession session) {
@@ -91,7 +96,7 @@ final class CallTools {
     private Tool startCall() {
         Schema s = Schema.object()
                 .string("destination", "Who to call: a SIP URI (sip:bob@example.com), a user at the configured domain (bob), or a phone number the provider routes", true)
-                .number("ring_timeout_seconds", "Give up if nobody answers in this many seconds (default 60)")
+                .number("ring_timeout_seconds", "Give up if nobody answers in this many seconds (default calls.ring-timeout, 60)")
                 .bool("wait_for_answer", "Wait until the call is answered or fails before returning (default true)");
         return Tool.of("start_call", "Start a call",
                 "Places an outbound call. By default waits until the call is answered or fails, then returns the call "
@@ -99,7 +104,7 @@ final class CallTools {
                         + "and hangup with the call_id.",
                 s, false, false, (args, ctx) -> {
                     String destination = args.string("destination");
-                    Duration ring = args.optSeconds("ring_timeout_seconds", MAX_WAIT).orElse(CallRequest.DEFAULT_RING_TIMEOUT);
+                    Duration ring = args.optSeconds("ring_timeout_seconds", MAX_WAIT).orElse(ringDefault);
                     boolean wait = args.bool("wait_for_answer", true);
                     CallSession call = phone.startCall(new CallRequest(destination, ring));
                     if (wait) {
@@ -183,9 +188,9 @@ final class CallTools {
     private Tool listen() {
         Schema s = Schema.object()
                 .string("call_id", "The connected call", true)
-                .number("silence_seconds", "Finish after this much silence once the remote has spoken (default 3)")
-                .number("no_speech_timeout_seconds", "Finish if the remote says nothing for this long (default 15)")
-                .number("max_duration_seconds", "Finish after this long no matter what (default 120)");
+                .number("silence_seconds", "Finish after this much silence once the remote has spoken (default listen.silence, 3)")
+                .number("no_speech_timeout_seconds", "Finish if the remote says nothing for this long (default listen.no-speech-timeout, 15)")
+                .number("max_duration_seconds", "Finish after this long no matter what (default listen.max-duration, 120)");
         return Tool.of("listen", "Listen until the remote stops talking",
                 "Transcribes what the remote party says and returns when they have been silent for silence_seconds "
                         + "after speaking, when nobody speaks for no_speech_timeout_seconds, or at max_duration_seconds. "
@@ -193,7 +198,7 @@ final class CallTools {
                         + "Cancelling this request stops listening but keeps the call up.",
                 s, true, false, (args, ctx) -> {
                     CallSession call = call(args);
-                    ListenOptions o = ListenOptions.defaults();
+                    ListenOptions o = listenDefaults;
                     o = args.optSeconds("silence_seconds", MAX_WAIT).map(o::withSilence).orElse(o);
                     o = args.optSeconds("no_speech_timeout_seconds", MAX_WAIT).map(o::withNoSpeechTimeout).orElse(o);
                     o = args.optSeconds("max_duration_seconds", MAX_WAIT).map(o::withMaxDuration).orElse(o);

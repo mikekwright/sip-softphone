@@ -48,9 +48,14 @@ final class Commands implements AutoCloseable {
     private final Subscription incoming;
     private volatile CallSession current;
     private volatile CallSession lastIncoming;
+    private final ListenOptions listenDefaults;
+    private final Duration ringDefault;
 
     Commands(Softphone phone, Console console) {
         this.phone = phone;
+        var config = Softphones.config(phone);
+        this.listenDefaults = config.map(c -> c.calls().listen()).orElse(ListenOptions.defaults());
+        this.ringDefault = config.map(c -> c.calls().ringTimeout()).orElse(CallRequest.DEFAULT_RING_TIMEOUT);
         this.console = console;
         this.incoming = phone.subscribe(new SoftphoneListener() {
             @Override
@@ -129,7 +134,7 @@ final class Commands implements AutoCloseable {
         if (rest.isEmpty() || parts.length > 2) {
             throw new IllegalArgumentException("usage: call <destination> [ring-seconds]");
         }
-        Duration ring = parts.length == 2 ? seconds(parts[1]) : CallRequest.DEFAULT_RING_TIMEOUT;
+        Duration ring = parts.length == 2 ? seconds(parts[1]) : ringDefault;
         CallSession call = phone.startCall(new CallRequest(parts[0], ring));
         current = call;
         watch(call);
@@ -181,7 +186,7 @@ final class Commands implements AutoCloseable {
 
     private void listen(String rest) {
         CallSession call = requireCurrent();
-        ListenOptions options = ListenOptions.defaults();
+        ListenOptions options = listenDefaults;
         if (!rest.isEmpty()) {
             options = options.withSilence(seconds(rest));
         }
@@ -244,10 +249,8 @@ final class Commands implements AutoCloseable {
             }
         }));
         call.ended().whenComplete((end, e) -> {
-            Subscription s = watching.remove(call.id());
-            if (s != null) {
-                s.close();
-            }
+            // The runtime closes the subscription itself once the last events are delivered.
+            watching.remove(call.id());
             if (current == call) {
                 current = phone.activeCalls().stream().findFirst().orElse(null);
             }

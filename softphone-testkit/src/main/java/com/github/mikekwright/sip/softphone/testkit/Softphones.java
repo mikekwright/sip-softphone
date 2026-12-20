@@ -21,6 +21,15 @@ public final class Softphones {
         return config.profile() == Profile.LOOPBACK ? LoopbackSoftphone.start(config) : SoftphoneRuntime.start(config);
     }
 
+    /** The configuration the softphone was started with, when it is one this module started. */
+    public static Optional<SoftphoneConfig> config(Softphone phone) {
+        return switch (phone) {
+            case SoftphoneRuntime r -> Optional.of(r.config());
+            case LoopbackSoftphone l -> Optional.of(l.runtime().config());
+            default -> Optional.empty();
+        };
+    }
+
     /** The diagnostics snapshot (spec 015), when the softphone is one this module started. */
     public static Optional<RuntimeDiagnostics> diagnostics(Softphone phone) {
         return switch (phone) {
