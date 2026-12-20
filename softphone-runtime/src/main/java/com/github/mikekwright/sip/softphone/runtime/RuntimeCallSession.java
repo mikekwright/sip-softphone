@@ -150,11 +150,12 @@ final class RuntimeCallSession implements CallSession {
     }
 
     /** Inbound: the INVITE arrived; start alerting. */
-    SipCallListener incoming(Optional<String> sdpOffer, Duration ringTimeout) {
+    SipCallListener incoming(Optional<String> sdpOffer, Duration ringTimeout, Runnable whenRinging) {
         onLoop(() -> {
             remoteOffer = sdpOffer;
             fire(CallTrigger.INCOMING, null);
             ringTimer = executor.schedule(() -> timeout("not answered"), ringTimeout);
+            whenRinging.run();
         });
         return new Signalling();
     }

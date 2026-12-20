@@ -309,10 +309,12 @@ public final class SoftphoneRuntime implements Softphone {
             }
             RuntimeCallSession session = newSession(id, CallDirection.INBOUND, from);
             active.put(id, session);
-            SipCallListener l = session.incoming(sdpOffer, config.calls().ringTimeout());
-            for (SoftphoneListener listener : listeners) {
-                delivery.execute(() -> listener.onIncomingCall(session));
-            }
+            // Listeners hear about the call only once it is RINGING, so they never see it half set up.
+            SipCallListener l = session.incoming(sdpOffer, config.calls().ringTimeout(), () -> {
+                for (SoftphoneListener listener : listeners) {
+                    delivery.execute(() -> listener.onIncomingCall(session));
+                }
+            });
             return Optional.of(l);
         }
 
