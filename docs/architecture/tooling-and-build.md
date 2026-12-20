@@ -1,48 +1,41 @@
 # Tooling and Build
 
-## Language Policy
+Specs 001 and 017 are the source of truth; this page summarises them.
 
-- primary implementation language: Java
-- preferred baseline: Java 21 LTS
-- acceptable fallback: Java 17 LTS if dependency compatibility requires it during migration
-- Kotlin and Scala should not be expanded for new project work unless a spec explicitly approves an exception
+## Baseline
 
-## Build Policy
+- Java 21 through a Gradle toolchain
+- Gradle 9.9.4 wrapper with a pinned checksum
+- every dependency version in `gradle/libs.versions.toml`
+- the `softphone.java-conventions` plugin in `buildSrc` applies to every module: `-Xlint:all -Werror`, JUnit Platform, JaCoCo, the module boundary check and jar manifest versions
 
-- use the Gradle wrapper
-- upgrade from the legacy Gradle 3.3-era setup to a current stable Gradle release
-- use Java toolchains
-- prefer `java-library` and `application` plugins over legacy patterns
-- replace deprecated configurations such as `compile` and `testCompile`
+## Main libraries
 
-## Testing Policy
+| Library | Use |
+|---|---|
+| JAIN SIP RI 1.3.0-91 | SIP stack, only inside `runtime.sip.jain` and the test peer |
+| Netty 4.2 | event loops, timers, UDP for RTP |
+| Jackson 2.23 | MCP JSON-RPC and speech API JSON |
+| JLine 3.30 | terminal line editing |
+| SLF4J 2 and Logback 1.5 | logging; Logback only at runtime |
+| JUnit 6 and AssertJ 3.27 | tests |
 
-- use JUnit 5 for new automated tests
-- keep validation runnable from the Gradle wrapper
-- separate implementation specs from validation scenarios
-- add scenario-oriented coverage under `docs/scenarios/`
+## Commands
 
-## Runtime Policy
+```bash
+./gradlew build                                   # compile, test, boundary check
+./gradlew verifyAll                               # check in every module
+./gradlew :softphone-runtime:test --tests '*Outbound*'
+./gradlew :softphone-mcp:installDist :sample-client:installDist
+TEST_LOG_LEVEL=DEBUG ./gradlew :softphone-runtime:test
+```
 
-- use Netty as the runtime focus for sessions, timers, and event-oriented flow
-- keep asynchronous behavior aligned behind clear runtime boundaries
-- do not let MCP or TUI front ends own call lifecycle logic directly
+## CI
 
-## Legacy Migration Policy
+`.github/workflows/build.yml` runs on pull requests and pushes to `master`: JDK 21, Gradle cache, `./gradlew build`, an MCP stdio smoke test, test reports on failure.
 
-- treat `lib/` as a migration source, not the final architecture
-- treat `sample-client/` as a transition harness and TUI landing zone
-- remove or retire old publishing, CI, and plugin assumptions when no longer needed
+## Out of scope for now
 
-## Tooling Expectations
-
-- Gradle wrapper for build and test commands
-- modern dependency management
-- structured logging suitable for long-lived call sessions
-- documentation-first workflow through `docs/specs/` and `docs/scenarios/`
-
-## Out of Scope for Initial Restart
-
-- GUI application work
-- public network-exposed MCP transport
-- broad library publishing concerns
+- Maven Central publishing
+- GUI clients
+- network-exposed MCP transports

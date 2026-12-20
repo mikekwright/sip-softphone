@@ -1,80 +1,57 @@
 # Architecture Overview
 
-## Project Definition
+## What the system is
 
-This project is a Java-first SIP softphone platform under restart from a legacy library-oriented repository.
+A Java 21 SIP softphone with one shared call API and two front ends:
 
-Its target purpose is to expose a shared softphone runtime through:
+- `softphone-mcp`: a stdio-only MCP server for LLM clients
+- `softphone-tui` (module `sample-client`): a line-oriented terminal client
 
-- an stdio-only MCP server for LLM automation
-- a functional terminal UI for direct human use
+Direction (WD-SIP-8): both, layered. The MCP server and TUI are the products. The shared core is kept clean enough to embed, but it is not published to Maven Central yet.
 
-## Architectural Priorities
+## Capabilities
 
-1. modernize the repository to current stable Java and Gradle
-2. keep the implementation primarily in Java
-3. use Netty as the runtime direction for session and event orchestration
-4. preserve and evaluate `lib/` and `sample-client/` as migration assets
-5. keep one shared API for both MCP and TUI workflows
+- outbound and inbound calls over UDP or TCP, with digest authentication and registration
+- G.711 audio and RFC 4733 DTMF both ways
+- speech-to-text of the remote side and text-to-speech into the call, through OpenAI-compatible endpoints or offline fakes
+- listen until the remote has been silent for 3 seconds (configurable)
+- long-lived calls that MCP clients address across many tool calls, with resumable event streams
+- diagnostics with per-call RTP counters
+- a loopback profile where everything runs in-process
 
-## Core Capabilities
+## Layers
 
-The target system must support:
+```text
+ softphone-mcp            sample-client (softphone-tui)
+        \                      /
+         \                    /
+          softphone-testkit  (Softphones launcher, LoopbackSoftphone, SipTestPeer)
+                  |
+          softphone-runtime  (SoftphoneRuntime facade)
+            |-- runtime            sessions, executors, event log, diagnostics
+            |-- runtime.sip        SipAdapter interfaces
+            |   `-- sip.jain       JAIN SIP RI implementation (the only javax.sip user)
+            |-- runtime.media      RTP, G.711, DTMF, voice activity
+            |   `-- media.sdp      SDP model, parser, offer/answer
+            |-- runtime.speech     transcribers and synthesizers
+            `-- runtime.config     keys, profiles, secrets
+                  |
+          softphone-core     Softphone, CallSession, events, state machine (JDK only)
+```
 
-- call initiation
-- call lifecycle management
-- transcript-oriented listening workflows
-- text injection into an active call
-- hangup and teardown
-- long-lived call interactions for MCP clients
-- a listen-until-silence workflow that completes after 3 seconds of silence
+## Threading
 
-## Logical Architecture
+Each call is confined to one Netty event loop (spec 003). State changes, timers and RTP for that call run there. JAIN SIP callbacks and front-end calls are posted onto it. Speech HTTP calls and event delivery run on virtual threads. Event subscribers have bounded queues; a slow one loses events and is told which (`onLagged`), and can fetch them from history.
 
-### Shared core
+## Call flow (outbound)
 
-Owns domain concepts and workflow contracts:
+1. A front end calls `Softphone.startCall`. The runtime creates a session and opens an RTP socket.
+2. The JAIN adapter sends INVITE with an SDP offer (PCMU, PCMA, telephone-event), retrying once with credentials on 401 or 407.
+3. Provisional responses move the call to RINGING. A 200 OK with an SDP answer moves it to CONNECTED and starts media.
+4. Inbound audio goes through voice activity detection to the transcriber, which publishes transcript events. `listen` gathers them until silence.
+5. `sendText` synthesises speech and plays it as the outbound frame source. `sendDtmf` queues telephone-events.
+6. `hangup` sends BYE (or CANCEL while ringing). The call ends with a recorded `CallEnd` reason.
 
-- call sessions
-- commands
-- events
-- transcript segments
-- text injection contracts
+## Specs
 
-### Runtime and SIP layer
-
-Owns transport and runtime concerns:
-
-- SIP signaling
-- session timers
-- event dispatch
-- media integration boundaries
-- Netty-aligned execution model
-
-### MCP layer
-
-Owns stdio MCP behavior:
-
-- tool registration
-- request/session attachment
-- event streaming to clients
-- cancellation and completion semantics
-
-### TUI layer
-
-Owns operator workflows:
-
-- call creation
-- call observation
-- transcript display
-- text submission
-- manual hangup
-
-## Migration Position
-
-The existing `lib/` and `sample-client/` modules are treated as transition points.
-
-- `lib/` is the initial migration source for SIP abstractions and protocol knowledge
-- `sample-client/` is the initial landing zone for a future TUI
-
-The restart should avoid a one-shot rewrite. Build modernization and shared API design should happen before major runtime expansion.
+Every design decision above has a numbered spec in `docs/specs/`. See `docs/specs/README.md` for the index and status.
