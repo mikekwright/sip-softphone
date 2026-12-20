@@ -13,7 +13,10 @@ permission:
     "./gradlew test": allow
     "./gradlew check": allow
     "./gradlew build": allow
-    "./gradlew :lib:test": allow
+    "./gradlew :softphone-core:test": allow
+    "./gradlew :softphone-runtime:test": allow
+    "./gradlew :softphone-testkit:test": allow
+    "./gradlew :softphone-mcp:test": allow
     "./gradlew :sample-client:test": allow
     "git status": allow
     "git diff": allow

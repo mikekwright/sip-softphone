@@ -30,7 +30,10 @@ permission:
     "./gradlew test": allow
     "./gradlew check": allow
     "./gradlew build": allow
-    "./gradlew :lib:test": allow
+    "./gradlew :softphone-core:test": allow
+    "./gradlew :softphone-runtime:test": allow
+    "./gradlew :softphone-testkit:test": allow
+    "./gradlew :softphone-mcp:test": allow
     "./gradlew :sample-client:test": allow
 ---
 
@@ -40,7 +43,7 @@ Guidance:
 - treat this as a restart toward a Java-first SIP softphone, not a dependency-publishing library
 - favor Netty-centered runtime design and shared APIs usable by both the stdio MCP server and the TUI
 - preserve minimal diffs and respect existing repository structure while modernizing incrementally
-- use the Gradle wrapper for verification when needed: `./gradlew test`, `./gradlew check`, `./gradlew build`, `./gradlew :lib:test`, `./gradlew :sample-client:test`
+- use the Gradle wrapper for verification when needed: `./gradlew test`, `./gradlew check`, `./gradlew build`, `./gradlew :softphone-core:test`, `./gradlew :softphone-runtime:test`, `./gradlew :softphone-mcp:test`, `./gradlew :sample-client:test`
 - read `docs/specs/` before implementing work that appears to be covered by a spec
 - you may read `docs/` and `docs/specs/` if they exist
 - do not read `docs/scenarios/`
