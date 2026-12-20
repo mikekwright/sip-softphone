@@ -1,0 +1,22 @@
+plugins {
+    id 'softphone.java-conventions'
+    id 'application'
+}
+
+description = 'Stdio-only MCP server over the shared softphone API (specs 008, 009).'
+
+dependencies {
+    implementation project(':softphone-core')
+    implementation project(':softphone-runtime')
+    implementation project(':softphone-testkit')
+    implementation libs.jackson.databind
+    implementation libs.slf4j.api
+    runtimeOnly libs.logback.classic
+
+    testRuntimeOnly libs.logback.classic
+}
+
+application {
+    mainClass = 'com.github.mikekwright.sip.softphone.mcp.McpMain'
+    applicationName = 'softphone-mcp'
+}

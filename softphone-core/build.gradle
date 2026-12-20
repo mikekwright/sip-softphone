@@ -1,0 +1,8 @@
+plugins {
+    id 'softphone.java-conventions'
+    id 'java-library'
+}
+
+description = 'Shared call-control, event and transcript API used by every front end (spec 002).'
+
+// softphone-core has no runtime dependencies on purpose: it is the contract.

@@ -1,0 +1,87 @@
+// Shared conventions for every Java module in the build (spec 001).
+plugins {
+    id 'java'
+    id 'jacoco'
+}
+
+group = 'com.github.mikekwright.sip'
+version = '0.1.0-SNAPSHOT'
+
+def catalog = versionCatalogs.named('libs')
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform(catalog.findLibrary('junit-bom').get())
+    testImplementation catalog.findLibrary('junit-jupiter').get()
+    testImplementation catalog.findLibrary('junit-jupiter-params').get()
+    testImplementation catalog.findLibrary('assertj-core').get()
+    testRuntimeOnly catalog.findLibrary('junit-platform-launcher').get()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-serial', '-Xlint:-processing', '-Xlint:-try', '-Werror']
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport', JacocoReport) {
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// Spec 013: enforce the module dependency direction.
+// Each module lists the project modules it is allowed to depend on.
+def allowedProjectDependencies = [
+    ':softphone-core'   : [],
+    ':softphone-runtime': [':softphone-core'],
+    ':softphone-testkit': [':softphone-core', ':softphone-runtime'],
+    ':softphone-mcp'    : [':softphone-core', ':softphone-runtime', ':softphone-testkit'],
+    ':sample-client'    : [':softphone-core', ':softphone-runtime', ':softphone-testkit'],
+]
+
+def checkModuleBoundaries = tasks.register('checkModuleBoundaries') {
+    group = 'verification'
+    description = 'Fails when a module depends on a project module that spec 013 does not allow.'
+    def allowed = allowedProjectDependencies[project.path]
+    def projectPath = project.path
+    def mainDeps = providers.provider {
+        ['api', 'implementation', 'compileOnly', 'runtimeOnly'].collectMany { name ->
+            def conf = project.configurations.findByName(name)
+            conf == null ? [] : conf.dependencies.withType(ProjectDependency).collect { it.path }
+        }.unique()
+    }
+    inputs.property('mainDeps', mainDeps)
+    doLast {
+        if (allowed == null) {
+            throw new GradleException("${projectPath} is not listed in the spec 013 module rules")
+        }
+        def violations = mainDeps.get().findAll { !(it in allowed) }
+        if (!violations.isEmpty()) {
+            throw new GradleException("${projectPath} must not depend on ${violations} (spec 013 dependency direction)")
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn checkModuleBoundaries
+}
