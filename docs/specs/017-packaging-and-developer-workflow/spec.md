@@ -1,32 +1,37 @@
 # 017 Packaging and Developer Workflow
 
-- Status: draft
+- Status: proposed
 - Spec number: 017
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-15 (with WD-SIP-12)
 
 ## Context
 
-The restart will need repeatable local workflows for building, running, and verifying the MCP server and TUI.
+The 2016 project built with Wercker and uploaded coverage to Codecov. Neither is set up any more.
 
 ## Problem
 
-The project needs a packaging and developer workflow plan that replaces outdated publishing and CI assumptions.
+Contributors and CI need one obvious way to build, test and run the two front ends.
 
 ## Goals
 
-- define local run workflows
-- define packaging expectations for MCP and TUI entry points
-- define wrapper-based developer commands
+- one command to build and test everything
+- runnable launchers for both front ends
+- CI on every pull request
 
 ## Non-goals
 
-- designing a public distribution strategy in full
-- finalizing production deployment
+- publishing to Maven Central (WD-SIP-8 decided against it for now)
+- native images and container images
 
 ## Decision
 
-Create a dedicated packaging and developer workflow spec so modern local usage becomes part of the restart rather than an afterthought.
+- `./gradlew build` compiles, tests and runs the boundary check. `./gradlew verifyAll` runs `check` in every module.
+- The Gradle `application` plugin builds launchers: `./gradlew :softphone-mcp:installDist` gives `softphone-mcp/build/install/softphone-mcp/bin/softphone-mcp`; `:sample-client:installDist` gives `softphone-tui`. `distZip` produces archives with the same layout.
+- Jars carry `Implementation-Title` and `Implementation-Version`; the MCP server reports the version in `serverInfo`.
+- GitHub Actions (`.github/workflows/build.yml`) runs on pull requests and pushes to `master`: Temurin JDK 21, `gradle/actions/setup-gradle` with the cache written only from `master`, `./gradlew build`, an MCP stdio smoke test, and test reports uploaded on failure. Wercker is removed.
+- The README carries the run instructions, MCP client set-up and configuration.
 
 ## Consequences
 
-Developers gain a clearer workflow, but packaging choices must follow the build modernization and module structure decisions.
+Running the MCP server means pointing a client at the installed launcher. A later spec can add release archives on tags.

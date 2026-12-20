@@ -1,32 +1,41 @@
 # 002 Shared Call Control API
 
-- Status: draft
+- Status: proposed
 - Spec number: 002
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-16
 
 ## Context
 
-Both the MCP server and the TUI must use the same softphone behavior without duplicating call lifecycle logic.
+The MCP server and the TUI must drive calls the same way. The legacy `Softphone` and `Dialog` interfaces were stubs tied to JAIN SIP types.
 
 ## Problem
 
-The project needs a shared Java API for call control, session state, event streaming, and transcript-oriented workflows.
+Without one API, each front end would grow its own call stack and the two would drift.
 
 ## Goals
 
-- define shared call commands and session types
-- define streamed call and transcript events
-- keep front-end protocols out of shared domain packages
+- one small Java API for placing, answering, observing and ending calls
+- no SIP, SDP, RTP or Netty types in it
+- asynchronous by default, with results as `CompletableFuture`
+- events that a remote client can page through and resume after a disconnect
 
 ## Non-goals
 
-- picking the final MCP tool schema
-- implementing transport internals
+- the transport-specific shapes of MCP or TUI commands
+- media and speech internals
 
 ## Decision
 
-Create a Java-first shared API that becomes the common contract for runtime, MCP, and TUI integration.
+`softphone-core` (package `...softphone.core`) holds the API and depends on nothing.
+
+- `Softphone`: `startCall(CallRequest)`, `findCall`, `activeCalls`, `registration`, `register`, `subscribe(SoftphoneListener)` for incoming calls and registration changes, `close`.
+- `CallSession`: `id`, `direction`, `remoteParty`, `state`, `end`, `connected()`, `ended()`, `answer()`, `hangup()`, `listen(ListenOptions)`, `sendText(TextInjectionRequest)`, `sendDtmf(digits)`, `subscribe(CallEventListener)`, `history(afterSequence)`, `lastSequence()`.
+- `CallId` values look like `call-` plus 10 hex characters. Call ids are not SIP Call-IDs.
+- Events implement `CallEvent` (`callId`, `sequence`, `timestamp`, `type`): `CallStateChanged`, `MediaStarted`, `SpeechActivity`, `TranscriptEvent`, `DtmfReceived`, `TextInjectionEvent`, `ListenCompleted`. Sequences start at 1 and increase by one per call.
+- `CallEventListener.onLagged(from, to)` tells a slow subscriber which sequences it missed, so it can fetch them with `history`.
+- Calling an action on a call that cannot take it fails the future with `CallNotActiveException`; it never throws on the caller's thread for state reasons.
 
 ## Consequences
 
-Later implementation work can converge on one contract, but early discipline is required to avoid leaking UI or protocol concerns into the core.
+Front ends stay thin. Any new capability needs an API change here first, which keeps both front ends in step.

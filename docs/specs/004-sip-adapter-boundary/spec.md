@@ -1,32 +1,37 @@
 # 004 SIP Adapter Boundary
 
-- Status: draft
+- Status: proposed
 - Spec number: 004
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-19 (with WD-SIP-20, WD-SIP-21)
 
 ## Context
 
-The repository contains legacy JAIN SIP-oriented code in `lib/`, but the restart should avoid binding the full system to legacy implementation details.
+JAIN SIP RI is the only maintained Java SIP stack the project can use without writing one. Its API leaks `javax.sip` types everywhere, and the legacy code exposed them in public interfaces.
 
 ## Problem
 
-The project needs a clear migration boundary between shared softphone behavior and legacy or replacement SIP signaling internals.
+If JAIN types reach the call runtime or front ends, replacing or upgrading the stack becomes a rewrite.
 
 ## Goals
 
-- isolate SIP signaling behind adapters
-- define how `lib/` is reused, wrapped, replaced, or retired
-- keep shared APIs independent from JAIN SIP types
+- JAIN SIP used only behind narrow interfaces
+- correct initial INVITE construction (WD-SIP-20)
+- a complete SDP model with a parser (WD-SIP-21)
 
 ## Non-goals
 
-- deciding all media behavior
-- implementing the full runtime
+- writing a new SIP stack
+- SIP over TLS (WD-SIP-37)
 
 ## Decision
 
-Establish a formal SIP adapter boundary so legacy code can be incrementally migrated without contaminating shared APIs.
+- `runtime.sip` defines `SipAdapter`, `SipCallListener` and `SipAdapterListener` with only strings, `CallId` and `CallEnd`. `runtime.sip.jain.JainSipAdapter` is the only implementation; `ArchitectureTest` fails if `javax.sip` appears outside `runtime.sip.jain`.
+- The adapter handles: INVITE with SDP; provisional and final responses; ACK; BYE both ways; CANCEL (deferred until a provisional arrives, and a 200 that crosses a CANCEL is ACKed then BYEd); digest authentication for 401 and 407 with at most two attempts; REGISTER with refresh at min(80% of expiry, expiry minus 30 s), retry after 60 s on failure, and unregister on close; inbound INVITE answered with 180 then 200, declined with 603; inbound CANCEL answered with 487; OPTIONS answered with 200.
+- `RequestFactory` builds the INVITE with a From tag, no To tag, a `z9hG4bK` branch, Contact, Allow, User-Agent and the SDP body.
+- SDP lives in `runtime.media.sdp`: `SessionDescription` encodes and parses RFC 4566 (v, o, s, c, t, m, a), and `MediaOffer` does offer and answer for audio codecs and telephone-event.
+- JAIN's logging goes to SLF4J. SIP message trace is off unless `diagnostics.sip-trace` is set, and it redacts `Authorization` and `Proxy-Authorization`.
 
 ## Consequences
 
-Migration work becomes more predictable, but adapter design must account for incomplete legacy behavior.
+The runtime and front ends compile without JAIN on their API surface. The test kit's SIP peer also uses JAIN, but only privately.
