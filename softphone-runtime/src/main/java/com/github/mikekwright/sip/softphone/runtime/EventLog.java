@@ -28,6 +28,18 @@ public final class EventLog {
     private final List<Subscriber> subscribers = new CopyOnWriteArrayList<>();
     private long lastSequence;
 
+    private final java.util.concurrent.atomic.AtomicLong droppedEvents = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Events dropped for slow subscribers since this log was created (spec 015). */
+    public long droppedEvents() {
+        return droppedEvents.get();
+    }
+
+    /** Subscribers that are still active. */
+    public int subscriberCount() {
+        return subscribers.size();
+    }
+
     public EventLog(int historyCapacity, int subscriberCapacity, Executor delivery) {
         this.historyCapacity = historyCapacity;
         this.subscriberCapacity = subscriberCapacity;
@@ -106,6 +118,7 @@ public final class EventLog {
                         droppedFrom = event.sequence();
                     }
                     droppedTo = event.sequence();
+                    droppedEvents.incrementAndGet();
                     return;
                 }
                 if (droppedFrom >= 0) {

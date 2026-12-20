@@ -63,6 +63,13 @@ public final class RtpMediaChannel implements MediaChannel {
 
     private int lastInboundSeq = -1;
     private long lastDtmfTimestamp = -1;
+    // Written only on the event loop, read from anywhere.
+    private volatile long packetsSent;
+    private volatile long packetsReceived;
+    private volatile long packetsLost;
+    private volatile long packetsDiscarded;
+    private volatile long dtmfSent;
+    private volatile long dtmfReceived;
 
     private RtpMediaChannel(SessionExecutor executor, Channel channel, MediaOffer.LocalMedia local) {
         this.executor = executor;
@@ -141,6 +148,11 @@ public final class RtpMediaChannel implements MediaChannel {
     }
 
     @Override
+    public MediaStats stats() {
+        return new MediaStats(packetsSent, packetsReceived, packetsLost, packetsDiscarded, dtmfSent, dtmfReceived);
+    }
+
+    @Override
     public void setSource(FrameSource source) {
         executor.run(() -> this.source = source);
     }
@@ -213,6 +225,7 @@ public final class RtpMediaChannel implements MediaChannel {
         if (end) {
             CompletableFuture<Void> done = dtmf.queued.doneWhenSent();
             dtmf = null;
+            dtmfSent++;
             gapFrames = DTMF_GAP_MS / Pcm.FRAME_MILLIS;
             if (done != null) {
                 done.complete(null);
@@ -228,6 +241,7 @@ public final class RtpMediaChannel implements MediaChannel {
 
     private void send(RtpPacket packet) {
         byte[] bytes = packet.encode();
+        packetsSent++;
         channel.writeAndFlush(new DatagramPacket(Unpooled.wrappedBuffer(bytes), negotiated.remote()));
     }
 
@@ -239,30 +253,38 @@ public final class RtpMediaChannel implements MediaChannel {
         content.readBytes(data);
         RtpPacket p = RtpPacket.decode(data, data.length);
         if (p == null) {
+            packetsDiscarded++;
             return;
         }
         if (!remoteSeen) {
             remoteSeen = true;
             listener.onRemoteMedia();
         }
+        // One sequence space covers audio and telephone-event packets from the same source.
+        if (lastInboundSeq >= 0) {
+            int delta = (p.sequenceNumber() - lastInboundSeq) & 0xFFFF;
+            if (delta == 0 || delta > 0x8000) {
+                packetsDiscarded++;
+                return; // duplicate or late
+            }
+            packetsLost += delta - 1;
+        }
+        lastInboundSeq = p.sequenceNumber();
         if (negotiated.dtmfPayloadType().isPresent() && p.payloadType() == negotiated.dtmfPayloadType().getAsInt()) {
+            packetsReceived++;
             TelephoneEvent te = TelephoneEvent.decode(p.payload());
             if (te != null && te.end() && p.timestamp() != lastDtmfTimestamp) {
                 lastDtmfTimestamp = p.timestamp();
+                dtmfReceived++;
                 listener.onDtmf(te.digit(), te.duration() / 8);
             }
             return;
         }
         if (p.payloadType() != negotiated.payloadType()) {
+            packetsDiscarded++;
             return;
         }
-        if (lastInboundSeq >= 0) {
-            int delta = (p.sequenceNumber() - lastInboundSeq) & 0xFFFF;
-            if (delta == 0 || delta > 0x8000) {
-                return; // duplicate or late
-            }
-        }
-        lastInboundSeq = p.sequenceNumber();
+        packetsReceived++;
         short[] pcm = negotiated.codec().decode(p.payload());
         listener.onAudio(pcm);
     }

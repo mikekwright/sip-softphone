@@ -22,6 +22,11 @@ public interface MediaChannel extends AutoCloseable {
     /** Queues RFC 4733 DTMF digits. Completes when the last one has been sent. */
     CompletableFuture<Void> sendDtmf(String digits);
 
+    /** Packet counters for diagnostics (spec 015). Safe to call from any thread. */
+    default MediaStats stats() {
+        return MediaStats.NONE;
+    }
+
     @Override
     void close();
 

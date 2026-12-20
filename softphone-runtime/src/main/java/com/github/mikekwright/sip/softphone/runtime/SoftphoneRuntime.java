@@ -67,6 +67,7 @@ public final class SoftphoneRuntime implements Softphone {
     private final Map<CallId, RuntimeCallSession> ended = new LinkedHashMap<>();
     private final List<SoftphoneListener> listeners = new CopyOnWriteArrayList<>();
     private volatile boolean closed;
+    private final java.time.Instant startedAt = java.time.Instant.now();
 
     /** Opens the media channel of a call on its executor. */
     @FunctionalInterface
@@ -157,6 +158,19 @@ public final class SoftphoneRuntime implements Softphone {
 
     public SoftphoneConfig config() {
         return config;
+    }
+
+    /** A snapshot of the softphone and its calls for troubleshooting (spec 015). Contains no secrets. */
+    public RuntimeDiagnostics diagnostics() {
+        List<CallDiagnostics> live = active.values().stream().map(RuntimeCallSession::diagnostics)
+                .sorted(Comparator.comparing(CallDiagnostics::createdAt)).toList();
+        List<CallDiagnostics> recent;
+        synchronized (ended) {
+            recent = ended.values().stream().map(RuntimeCallSession::diagnostics).toList();
+        }
+        java.time.Instant now = java.time.Instant.now();
+        return new RuntimeDiagnostics(config.profile().key(), config.sip().aor(), sip.localAddress(), sip.localPort(),
+                sip.registration(), startedAt, java.time.Duration.between(startedAt, now), live, recent);
     }
 
     /** The SIP port actually bound. */

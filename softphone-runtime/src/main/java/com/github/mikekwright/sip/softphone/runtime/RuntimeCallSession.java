@@ -96,7 +96,8 @@ final class RuntimeCallSession implements CallSession {
     private volatile CallEnd end;
 
     // Confined to the executor.
-    private MediaChannel media;
+    private volatile MediaChannel media;
+    private volatile java.time.Instant connectedAt;
     private Optional<String> remoteOffer = Optional.empty();
     private SessionExecutor.Timer ringTimer;
     private SessionExecutor.Timer durationTimer;
@@ -300,6 +301,19 @@ final class RuntimeCallSession implements CallSession {
         return events.lastSequence();
     }
 
+    /** A thread-safe snapshot for troubleshooting (spec 015). */
+    CallDiagnostics diagnostics() {
+        MediaChannel m = media;
+        CallDiagnostics.Media stats = CallDiagnostics.Media.NONE;
+        if (m != null) {
+            var s = m.stats();
+            stats = new CallDiagnostics.Media(s.packetsSent(), s.packetsReceived(), s.packetsLost(),
+                    s.packetsDiscarded(), s.dtmfSent(), s.dtmfReceived());
+        }
+        return new CallDiagnostics(id, direction, remoteParty, state, createdAt, Optional.ofNullable(connectedAt),
+                Optional.ofNullable(end), events.lastSequence(), events.subscriberCount(), events.droppedEvents(), stats);
+    }
+
     @Override
     public String toString() {
         return id + " " + direction + " " + remoteParty + " " + state;
@@ -320,6 +334,7 @@ final class RuntimeCallSession implements CallSession {
         }
         if (t.to() == CallState.CONNECTED && t.from() != CallState.CONNECTED) {
             cancel(ringTimer);
+            connectedAt = executor.now();
             durationTimer = executor.schedule(() -> timeout("maximum call duration"), context.maxCallDuration());
             connected.complete(null);
         }
@@ -370,10 +385,11 @@ final class RuntimeCallSession implements CallSession {
         if (media != null) {
             media.close();
         }
+        // Registry first, so whoever waits on ended() sees the call among the ended ones.
+        context.onTerminal(this);
         connected.completeExceptionally(new CallNotActiveException(id, state, "connect"));
         ended.complete(how);
         events.closeAll();
-        context.onTerminal(this);
     }
 
     private void stopMediaWork() {
