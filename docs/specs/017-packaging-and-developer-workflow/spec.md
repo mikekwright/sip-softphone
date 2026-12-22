@@ -1,8 +1,8 @@
 # 017 Packaging and Developer Workflow
 
-- Status: proposed
+- Status: approved
 - Spec number: 017
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-15 (with WD-SIP-12)
 
 ## Context

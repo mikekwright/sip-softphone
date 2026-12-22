@@ -1,8 +1,8 @@
 # 006 Transcription Event Model
 
-- Status: proposed
+- Status: approved
 - Spec number: 006
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-27
 
 ## Context

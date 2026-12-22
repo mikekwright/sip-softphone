@@ -1,8 +1,8 @@
 # 016 Configuration and Runtime Profiles
 
-- Status: proposed
+- Status: approved
 - Spec number: 016
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-24
 
 ## Context

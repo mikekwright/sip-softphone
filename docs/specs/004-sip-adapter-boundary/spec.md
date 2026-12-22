@@ -1,8 +1,8 @@
 # 004 SIP Adapter Boundary
 
-- Status: proposed
+- Status: approved
 - Spec number: 004
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-19 (with WD-SIP-20, WD-SIP-21)
 
 ## Context
