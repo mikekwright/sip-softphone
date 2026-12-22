@@ -1,8 +1,8 @@
 # 007 Text Injection
 
-- Status: proposed
+- Status: approved
 - Spec number: 007
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-28
 
 ## Context

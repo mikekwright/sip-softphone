@@ -1,6 +1,6 @@
 # Implementation
 
-- Status: implemented on branch `claude/project-thread-9l2jvy`, waiting for spec approval
+- Status: implemented, merged in mikekwright/sip-softphone#8 (2026-12-22)
 
 ## Scope
 

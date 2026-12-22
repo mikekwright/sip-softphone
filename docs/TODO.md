@@ -1,6 +1,6 @@
 # Project TODO
 
-## Done (waiting for review)
+## Done
 
 - [x] Establish the `docs/specs/` workflow and ownership rules
 - [x] Document the project restart, architecture direction and tooling baseline
@@ -21,7 +21,7 @@
 
 ## Next
 
-- [ ] Review and approve specs 001 to 018 (merge of the restart pull request)
+- [x] Review and approve specs 001 to 018 (merged 2026-12-22)
 - [ ] Run the manual interop checklist in `guidance/sip-best-practices.md` against a real PBX or provider
 - [ ] Try the MCP server from a real MCP client and tune tool descriptions
 - [ ] Decide whether to restrict outbound destinations in the softphone itself (toll fraud, see `guidance/security.md`)

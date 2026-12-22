@@ -9,7 +9,7 @@ Both work offline against a built-in **loopback** line, so you can try everythin
 
 ## Status
 
-Restarted in 2026 from a 2016 library prototype. The shared API, SIP runtime, media pipeline, speech integration, MCP server and terminal client are implemented and tested end to end against an in-process SIP peer. The specs under `docs/specs/` are written up as **proposed** and wait for the maintainer's approval. See [docs/TODO.md](docs/TODO.md) for what is left.
+Restarted in 2026 from a 2016 library prototype. The shared API, SIP runtime, media pipeline, speech integration, MCP server and terminal client are implemented and tested end to end against an in-process SIP peer. The specs under `docs/specs/` were approved on 2026-12-22. See [docs/TODO.md](docs/TODO.md) for what is left.
 
 Supported today: outbound and inbound calls over UDP or TCP, REGISTER and INVITE digest authentication, G.711 (PCMU and PCMA) audio, RFC 4733 DTMF both ways, speech-to-text and text-to-speech through any OpenAI-compatible endpoint (including local servers such as whisper.cpp or Speaches), and listen-until-silence.
 

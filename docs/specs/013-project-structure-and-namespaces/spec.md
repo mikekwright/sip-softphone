@@ -1,8 +1,8 @@
 # 013 Project Structure and Namespaces
 
-- Status: proposed
+- Status: approved
 - Spec number: 013
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-13
 
 ## Context

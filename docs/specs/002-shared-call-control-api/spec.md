@@ -1,8 +1,8 @@
 # 002 Shared Call Control API
 
-- Status: proposed
+- Status: approved
 - Spec number: 002
-- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed), 2026-12-22 (approved)
 - Tracker: WD-SIP-16
 
 ## Context
