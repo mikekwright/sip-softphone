@@ -116,7 +116,7 @@ To use OpenAI's hosted speech, set `speech.stt.api-key` and `speech.tts.api-key`
 TEST_LOG_LEVEL=DEBUG ./gradlew :softphone-runtime:test --tests '*OutboundCallTest'
 ```
 
-CI runs `./gradlew build` on JDK 21 for every pull request and push to `master` (`.github/workflows/build.yml`), then smoke-tests the MCP server over real stdio.
+CI runs only when started by hand: open the `build` workflow in the Actions tab and choose Run workflow, or run `gh workflow run build --ref <branch>`. It runs `./gradlew build` on JDK 21 (`.github/workflows/build.yml`), then smoke-tests the MCP server over real stdio. Pushes and pull requests start nothing and no check is required to merge, so run `./gradlew build` locally before opening a pull request.
 
 ## Documentation
 
