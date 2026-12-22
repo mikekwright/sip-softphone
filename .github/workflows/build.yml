@@ -1,9 +1,10 @@
 name: build
 
+# Manual runs only (WD-SIP-49): start it from the Actions tab or with
+# `gh workflow run build --ref <branch>`. Nothing runs on push or pull request,
+# and no check is required to merge.
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          # Only master writes the cache; pull requests read it.
+          # Only runs started from master write the cache; other branches read it.
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Build, test and check module boundaries

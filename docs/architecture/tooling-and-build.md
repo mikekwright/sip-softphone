@@ -32,7 +32,7 @@ TEST_LOG_LEVEL=DEBUG ./gradlew :softphone-runtime:test
 
 ## CI
 
-`.github/workflows/build.yml` runs on pull requests and pushes to `master`: JDK 21, Gradle cache, `./gradlew build`, an MCP stdio smoke test, test reports on failure.
+`.github/workflows/build.yml` runs only on demand (`workflow_dispatch`), from the Actions tab or `gh workflow run build --ref <branch>`: JDK 21, Gradle cache (written only by runs from `master`), `./gradlew build`, an MCP stdio smoke test, test reports on failure. Pushes and pull requests trigger nothing, and `master` requires no status checks, so contributors run `./gradlew build` locally before opening a pull request.
 
 ## Out of scope for now
 
