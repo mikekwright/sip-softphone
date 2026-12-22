@@ -1,32 +1,36 @@
 # 012 TUI Application
 
-- Status: draft
+- Status: proposed
 - Spec number: 012
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-32
 
 ## Context
 
-The project requires a functional terminal UI that validates the shared API outside of MCP.
+People need a way to try calls by hand and to check what the MCP server would do. The legacy `sample-client` was a Kotlin stub.
 
 ## Problem
 
-The repository needs a clear plan for how `sample-client/` becomes a real TUI without owning separate call behavior.
+The TUI must be useful without becoming a second call stack.
 
 ## Goals
 
-- define the role of the TUI
-- define the required user workflows
-- ensure the TUI only consumes shared APIs
+- every workflow the MCP server offers, from a terminal
+- call events shown live without breaking the line being typed
+- command handling testable without a terminal
 
 ## Non-goals
 
-- delivering a GUI
-- redefining shared domain contracts
+- a full-screen interface; a line editor is enough
 
 ## Decision
 
-Evolve `sample-client/` into the functional TUI and keep it dependent on shared APIs rather than runtime internals.
+- `sample-client` builds the `softphone-tui` launcher (main class `...tui.TuiMain`). It keeps the module name for continuity (spec 018).
+- JLine 3 line editor with tab completion of command names. Events print above the prompt with `printAbove`. The prompt shows the current call and its state.
+- Commands: `call <destination> [ring-seconds]`, `calls`, `use <id|number>`, `answer [id]`, `say <text>`, `interrupt <text>`, `listen [silence-seconds]`, `dtmf <digits>`, `hangup [id]`, `status`, `help`, `quit`. Nothing blocks the prompt: listen results and DTMF completion are printed as events.
+- `Commands` holds all logic and writes to a `Console` interface; `TuiMain` only wires JLine. Ctrl-C prints a hint; Ctrl-D or `quit` hangs up all calls and exits.
+- Logs go to stderr at WARN unless `SOFTPHONE_LOG_LEVEL` is set.
 
 ## Consequences
 
-The TUI becomes a strong integration consumer, but its scope must stay small enough to avoid delaying core runtime work.
+The TUI exercises exactly the API the MCP server uses, so a bug found by hand is a bug in the shared code.

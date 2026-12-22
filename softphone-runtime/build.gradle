@@ -1,0 +1,21 @@
+plugins {
+    id 'softphone.java-conventions'
+    id 'java-library'
+}
+
+description = 'Netty runtime, JAIN SIP adapter, RTP media and speech backends (specs 003, 004, 005).'
+
+dependencies {
+    api project(':softphone-core')
+    // Netty types appear in NettySessionExecutor and RtpMediaChannel signatures.
+    api platform(libs.netty.bom)
+    api libs.netty.transport
+    api libs.netty.common
+    implementation libs.netty.buffer
+    implementation libs.jain.sip.ri
+    implementation libs.jackson.databind
+    api libs.slf4j.api
+
+    testImplementation project(':softphone-testkit')
+    testRuntimeOnly libs.logback.classic
+}

@@ -1,66 +1,35 @@
 # Project Structure and Namespaces
 
-## Repository Shape
+Spec 013 is the source of truth; this page summarises it.
 
-The repository should remain a Gradle multi-project build.
+## Modules
 
-## Transitional Module Rules
+| Module | Package | Purpose | Allowed project dependencies |
+|---|---|---|---|
+| `softphone-core` | `...softphone.core` | Shared API: calls, events, transcripts, state machine | none |
+| `softphone-runtime` | `...softphone.runtime` | Netty runtime, JAIN SIP adapter, SDP, RTP, speech, config | core |
+| `softphone-testkit` | `...softphone.testkit` | SIP test peer, virtual time, loopback speech and softphone, `Softphones` launcher | core, runtime |
+| `softphone-mcp` | `...softphone.mcp` | stdio MCP server | core, runtime, testkit |
+| `sample-client` | `...softphone.tui` | terminal client `softphone-tui` | core, runtime, testkit |
 
-- `lib/` remains present while legacy SIP code is assessed, extracted, replaced, or retired
-- `sample-client/` remains present and evolves into the functional TUI
+`...` is `com.github.mikekwright.sip`.
 
-## Target Module Layout
+## Enforced rules
 
-- `lib/`
-  - transitional legacy compatibility and migration source
-- `softphone-core`
-  - shared domain and application API
-- `softphone-runtime` or `softphone-sip`
-  - SIP integration and Netty-aligned runtime behavior
-- `softphone-mcp`
-  - stdio-only MCP server
-- `sample-client/`
-  - TUI or transition harness that depends on shared APIs only
+- `./gradlew check` runs `checkModuleBoundaries`, which fails on any project dependency outside the table.
+- `ArchitectureTest` fails when:
+  - `javax.sip`, `javax.sdp` or `gov.nist` is imported outside `runtime.sip.jain` (the test kit is exempt)
+  - core imports Netty, Jackson, JLine, or any runtime or front-end package (core has no dependencies, so nothing else is on its classpath anyway)
+  - a front end imports `runtime.sip`, `runtime.media` or Netty
+  - a Kotlin or Scala source file appears
+- The test kit's public API has no JAIN SIP types, so front ends do not need JAIN on their compile classpath.
 
-## Dependency Direction
+## What a front end may use
 
-- `softphone-core` must not depend on MCP, TUI, or legacy client code
-- `softphone-mcp` depends on shared core APIs and runtime implementations
-- `sample-client/` depends on shared core APIs and runtime implementations
-- migration logic that wraps legacy code should sit at the boundary, not leak through shared APIs
+- everything in `softphone-core`
+- `SoftphoneRuntime`, `RuntimeDiagnostics`, `CallDiagnostics` and `runtime.config`
+- `Softphones` and `LoopbackSoftphone` from the test kit
 
-## Namespace Rules
+## Language
 
-Java package naming should remain under:
-
-```text
-com.github.mikekwright.sip.softphone
-```
-
-Recommended subpackages:
-
-- `.core`
-- `.core.call`
-- `.core.event`
-- `.core.transcript`
-- `.runtime`
-- `.runtime.sip`
-- `.runtime.media`
-- `.mcp`
-- `.tui`
-- `.legacy`
-
-## Boundary Rules
-
-- shared API types should live outside transport-specific packages
-- MCP request and response mapping should not leak into shared domain packages
-- TUI view and interaction models should not leak into shared domain packages
-- legacy JAIN SIP integration should be isolated behind adapters
-
-## Documentation Ownership
-
-- architecture docs explain the structure
-- numbered specs define individual approved changes
-- scenarios describe validation behavior
-
-Only the architect edits specs. Implementation agents consume approved specs.
+Java only. The legacy Kotlin and Scala code was removed (spec 018).

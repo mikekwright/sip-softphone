@@ -1,32 +1,32 @@
 # 011 Call State Machine
 
-- Status: draft
+- Status: proposed
 - Spec number: 011
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-17
 
 ## Context
 
-Call setup, hangup, transcription, MCP observation, and TUI actions all depend on a consistent call lifecycle.
+Outbound and inbound calls go through the same few states, and many triggers (responses, timers, local and remote hangups) can arrive in any order.
 
 ## Problem
 
-The project needs a formal call state model with failure, teardown, and cancellation semantics.
+Without one table of legal transitions, call handling becomes a set of special cases.
 
 ## Goals
 
-- define call states and state transitions
-- define failure and cancellation handling
-- define which events are emitted for each lifecycle transition
-
-## Non-goals
-
-- full server implementation
-- packaging decisions
+- one explicit table of states, triggers and transitions
+- a recorded reason for every end
+- tests that cover every pair
 
 ## Decision
 
-Create a call state machine spec that becomes the lifecycle contract for runtime and front ends.
+- States: CREATED, DIALING, RINGING, CONNECTED, ENDING, ENDED, FAILED. ENDED and FAILED are terminal.
+- `CallStateMachine` holds an exported transition table keyed by state and `CallTrigger`. Firing a trigger not in the table throws `IllegalCallTransitionException`; the runtime checks `canFire` first and logs ignored triggers.
+- Every terminal transition carries a `CallEnd`: an `EndReason` (LOCAL_HANGUP, REMOTE_HANGUP, CANCELLED, REJECTED, BUSY, NO_ANSWER, AUTH_FAILED, NETWORK_ERROR, MAX_DURATION, ERROR and so on), an optional SIP status and detail. `CallEnd.fromFinalResponse` maps SIP failure codes.
+- The end recorded when entering ENDING wins at the terminal transition, so a hangup that is then confirmed by the remote still reads as a local hangup.
+- Defaults: a local hangup before answer on an outbound call is CANCELLED; a timeout is NO_ANSWER before answer and MAX_DURATION after.
 
 ## Consequences
 
-Shared behavior becomes predictable, but runtime and MCP implementation work must follow the same lifecycle rules.
+Behaviour for odd orderings (a 200 crossing a CANCEL, a BYE during teardown) is decided once in the table, and each is tested.

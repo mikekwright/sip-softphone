@@ -3,8 +3,8 @@
 - Spec number: 007
 - Title: Text Injection
 - Status: pending
-- Approver:
+- Approver: Michael Wright
 - Approval date:
-- Requested by:
-- Reviewers consulted:
-- Notes:
+- Requested by: Michael Wright (asked for the open tickets to be worked with a recommended approach)
+- Reviewers consulted: none yet
+- Notes: Written up and implemented together, ahead of approval, so the whole design can be reviewed in one pull request. Approving the pull request approves this spec; record the date here when it merges. Requested changes go back through the architect.

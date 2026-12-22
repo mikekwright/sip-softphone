@@ -1,0 +1,15 @@
+<configuration>
+    <!-- stdout is the MCP protocol stream: every log line goes to stderr. -->
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%X{callId:-}] %logger{24} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="sip.trace" level="DEBUG"/>
+    <logger name="sip.stack" level="WARN"/>
+    <logger name="io.netty" level="WARN"/>
+    <root level="${SOFTPHONE_LOG_LEVEL:-INFO}">
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

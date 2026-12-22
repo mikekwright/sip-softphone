@@ -1,0 +1,12 @@
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %X{callId} %logger{20} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <logger name="sip.stack" level="WARN"/>
+  <root level="${TEST_LOG_LEVEL:-WARN}">
+    <appender-ref ref="STDERR"/>
+  </root>
+</configuration>

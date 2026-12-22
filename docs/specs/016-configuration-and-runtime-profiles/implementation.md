@@ -1,15 +1,17 @@
 # Implementation
 
-- Status: not started
+- Status: implemented on branch `claude/project-thread-9l2jvy`, waiting for spec approval
 
 ## Scope
 
-TBD
+`runtime.config`: `ConfigLoader`, `SoftphoneConfig`, `Profile`, `Secret`, `ConfigException`; launcher argument handling.
 
 ## Steps
 
-TBD
+1. Write the key table and loader.
+2. Write the profiles and secret rules.
+3. Use the loader in both launchers.
 
 ## Verification
 
-TBD
+- `ConfigLoaderTest` covers precedence, environment names, unknown keys, prod secret rules, password files and TLS rejection.

@@ -1,20 +1,23 @@
-description = """Sip Softphone - Sample Client"""
+plugins {
+    id 'softphone.java-conventions'
+    id 'application'
+}
 
-apply plugin: "com.github.johnrengelman.shadow"
+description = 'Line-oriented terminal UI over the shared softphone API (spec 012).'
 
 dependencies {
-   compile "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    implementation project(':softphone-core')
+    implementation project(':softphone-runtime')
+    implementation project(':softphone-testkit')
+    implementation libs.jline.reader
+    implementation libs.jline.terminal
+    implementation libs.slf4j.api
+    runtimeOnly libs.logback.classic
+
+    testRuntimeOnly libs.logback.classic
 }
 
-jar {
-  manifest {
-    attributes 'Main-Class': 'com.github.mikekwright.sip.softphone.sample.MainKt'
-  }
-
-  from {
-    configurations.compile.collect {
-      it.isDirectory() ? it : zipTree(it)
-    }
-  }
+application {
+    mainClass = 'com.github.mikekwright.sip.softphone.tui.TuiMain'
+    applicationName = 'softphone-tui'
 }
-

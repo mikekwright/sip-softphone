@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Only master writes the cache; pull requests read it.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Build, test and check module boundaries
+        run: ./gradlew build --no-daemon
+
+      - name: Smoke test the MCP server over stdio
+        run: |
+          ./gradlew :softphone-mcp:installDist --no-daemon -q
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | timeout 60 softphone-mcp/build/install/softphone-mcp/bin/softphone-mcp --profile loopback > mcp-out.jsonl
+          grep -q '"protocolVersion":"2025-11-25"' mcp-out.jsonl
+          grep -q '"name":"start_call"' mcp-out.jsonl
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+          retention-days: 7

@@ -1,0 +1,13 @@
+<configuration>
+    <!-- The terminal belongs to the user: only warnings reach stderr unless SOFTPHONE_LOG_LEVEL says otherwise. -->
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{HH:mm:ss} %-5level [%X{callId:-}] %logger{20} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="sip.trace" level="DEBUG"/>
+    <root level="${SOFTPHONE_LOG_LEVEL:-WARN}">
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

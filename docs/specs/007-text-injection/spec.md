@@ -1,32 +1,38 @@
 # 007 Text Injection
 
-- Status: draft
+- Status: proposed
 - Spec number: 007
-- Date: 2026-05-26
+- Date: 2026-05-26 (drafted), 2026-12-20 (proposed)
+- Tracker: WD-SIP-28
 
 ## Context
 
-The target MCP flow must accept text from the client and forward it into the active call.
+The client talks to the remote party by sending text, which the softphone speaks into the call.
 
 ## Problem
 
-The project needs a clear contract for how text is converted into in-call behavior and which layer owns that conversion.
+Several texts can be sent while one is still playing, the remote may start talking, and the call may end mid-sentence. Each case needs defined behaviour and a visible status.
 
 ## Goals
 
-- define the text injection use case
-- define shared API inputs and outputs
-- separate text submission semantics from transport-specific representations
+- a handle per text with a final status
+- queueing by default, with a way to replace what is playing
+- optional barge-in when the remote starts talking
+- clean failure when the call ends
 
 ## Non-goals
 
-- selecting the final synthesis engine
-- defining the full media pipeline
+- SSML or voice selection per request (the voice comes from configuration)
 
 ## Decision
 
-Specify text injection as a first-class shared call workflow instead of leaving it as an MCP-only convenience behavior.
+- `CallSession.sendText(TextInjectionRequest)` returns a `TextInjection` with an `InjectionId`, a current `status` and a `completion` future. Text is 1 to 4000 characters.
+- Status moves QUEUED, then PLAYING, then one of COMPLETED, INTERRUPTED or FAILED. Each change is published as a `TextInjectionEvent` (`text_queued`, `text_playing`, `text_completed` and so on).
+- `InjectionMode.QUEUE` plays after everything already queued. `InjectionMode.INTERRUPT` marks everything queued and playing as INTERRUPTED and plays the new text next.
+- `bargeIn = true` interrupts the text when voice activity starts on the remote side.
+- Synthesis runs off the event loop. If the text is interrupted while synthesising, its audio is discarded.
+- Sending text on a call that is not connected gives FAILED with the reason in `detail`. Text still queued or playing when the call ends is INTERRUPTED with detail "call ended".
 
 ## Consequences
 
-Both MCP and TUI paths can share the same behavior, but the system must clearly define success, queuing, and interruption semantics.
+A client can fire several texts and follow them by id, or wait on one. Playback blocks nothing else on the call: listen, DTMF and hangup all work while text plays.

@@ -1,0 +1,14 @@
+plugins {
+    id 'softphone.java-conventions'
+    id 'java-library'
+}
+
+description = 'Scriptable in-process SIP peer for reproducible tests and the loopback profile (specs 014, WD-SIP-35).'
+
+dependencies {
+    api project(':softphone-runtime')
+    implementation libs.jain.sip.ri
+    implementation libs.slf4j.api
+
+    testRuntimeOnly libs.logback.classic
+}
